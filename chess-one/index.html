@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light only" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>말랑말랑 두뇌 체스</title>
+    <style>body{background:#fff7ef;margin:0}#boot{color:#7a5a46;text-align:center;background:#fff7ef;justify-content:center;align-items:center;font:800 22px/1.3 -apple-system,system-ui,sans-serif;display:flex;position:fixed;inset:0}</style>
+    <script type="module" crossorigin src="./assets/index-BCIeh31Q.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CkFVQ2XG.css">
+  <script type="module">
+import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
+const sdk = createSDK();
+window.__oneSdk = sdk;
+sdk.on("pause", () => window.dispatchEvent(new Event("one-pause")));
+sdk.on("resume", () => window.dispatchEvent(new Event("one-resume")));
+sdk.on("exit", () => window.dispatchEvent(new Event("one-exit")));
+sdk.onBackPressed(() => {
+  const v = history.state && history.state.v;
+  if (v && v.name && v.name !== "home") { history.back(); return true; }
+  return false;
+});
+sdk.initializeAsync().then((info) => {
+  if (info && info.err) return;
+  sdk.setLoadingProgress(100);
+  sdk.startGameAsync().catch(() => {});
+}).catch(() => {});
+</script>
+</head>
+  <body>
+    <div id="root"><div id="boot">말랑말랑<br/>두뇌 체스</div></div>
+  </body>
+</html>
