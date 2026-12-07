@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말랑말랑 두뇌 체스 · 토스에서 바로 하는 체스 퍼즐</title>
+<meta name="description" content="체스 처음이어도 괜찮아요. 말랑이와 퍼즐, 로봇 대결, 전 세계 순위까지. 토스 앱에서 바로 무료로 할 수 있는 체스 게임이에요.">
+<meta property="og:title" content="말랑말랑 두뇌 체스">
+<meta property="og:description" content="하루 한 판 체스 퍼즐로 두뇌를 말랑하게! 토스 앱에서 바로 해요.">
+<meta property="og:image" content="https://zzebi-st.github.io/malang/og.jpg">
+<meta property="og:url" content="https://zzebi-st.github.io/malang/">
+<meta name="theme-color" content="#fff3ea">
+<style>
+  :root{--bg:#fff3ea;--ink:#4a2e1e;--sub:#8a6a55;--orange:#e0703b;--deep:#9b3a1c;--card:#fffaf4;--line:#e8cdb0}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:110px}
+  .wrap{max-width:480px;margin:0 auto;padding:22px 18px 0}
+  .hero{text-align:center}
+  .hero .logo{width:min(320px,82%);display:block;margin:4px auto 0}
+  .hero .brain{width:120px;margin:-6px auto 0;display:block;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  h1{font-size:24px;line-height:1.35;margin:10px 0 6px;text-wrap:balance}
+  .lead{color:var(--sub);font-size:15px}
+  .badge{display:inline-block;margin-top:10px;font-size:13px;color:var(--deep);background:#ffe3cf;border-radius:999px;padding:4px 12px;font-weight:700}
+  .shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 8px;margin:0 -18px;padding-inline:18px}
+  .shots figure{flex:none;width:62%;max-width:240px;scroll-snap-align:center}
+  .shots img{width:100%;border-radius:22px;border:6px solid #3a2418;display:block;box-shadow:0 10px 22px rgba(80,40,20,.25)}
+  .shots figcaption{text-align:center;font-size:13px;color:var(--sub);margin-top:6px;font-weight:700}
+  .feat{display:grid;gap:10px;margin:14px 0}
+  .feat div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+  .feat b{display:block;font-size:16px}
+  .feat span{font-size:14px;color:var(--sub)}
+  .how{background:#fff;border:2px dashed var(--line);border-radius:16px;padding:14px;margin:16px 0;font-size:14px;color:var(--sub)}
+  .how b{color:var(--ink)}
+  .copy{margin-top:8px;height:40px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px}
+  footer{font-size:12px;color:#a08b7a;text-align:center;margin:20px 0 0;line-height:1.7}
+  footer a{color:inherit}
+  .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+  .play{display:block;max-width:448px;margin:0 auto;text-align:center;text-decoration:none;color:#fff;font-weight:900;font-size:20px;padding:17px 0;border-radius:999px;background:linear-gradient(#ff8a4c,#e0582b);border:4px solid #fff;box-shadow:0 7px 0 #a84a22,0 14px 22px rgba(80,30,10,.3)}
+  .play:active{transform:translateY(3px);box-shadow:0 4px 0 #a84a22}
+  .alt{display:block;text-align:center;font-size:13px;color:var(--sub);margin-top:8px}
+  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#3a2418;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <img class="logo" src="logo.webp" alt="말랑말랑 두뇌 체스">
+    <img class="brain" src="brain1.webp" alt="">
+    <h1>체스 하나도 몰라도 괜찮아요<br>하루 한 판, 두뇌를 말랑하게</h1>
+    <p class="lead">토스 앱 안에서 바로 하는 무료 체스 게임이에요. 설치할 필요 없이 토스에서 열려요.</p>
+    <span class="badge">토스 미니앱</span>
+  </section>
+
+  <div class="shots" aria-label="게임 화면">
+    <figure><img src="s_puzzle.webp" alt="체스 퍼즐 화면" loading="lazy"><figcaption>한 수로 이기는 퍼즐</figcaption></figure>
+    <figure><img src="s_vs.webp" alt="로봇과 대결하는 화면" loading="lazy"><figcaption>로봇과 1:1 대결</figcaption></figure>
+    <figure><img src="s_learn.webp" alt="체스 배우기 화면" loading="lazy"><figcaption>말 움직이는 법부터</figcaption></figure>
+    <figure><img src="s_home.webp" alt="홈 화면" loading="lazy"><figcaption>말랑이와 매일 출석</figcaption></figure>
+  </div>
+
+  <div class="feat">
+    <div><b>♟ 퍼즐 300단계</b><span>한 수, 두 수로 이기는 수를 찾는 두뇌 운동</span></div>
+    <div><b>🤖 로봇 4단계와 대결</b><span>아기 로봇부터 마스터 로봇까지, 판마다 다른 오프닝</span></div>
+    <div><b>🌍 내 실력 측정</b><span>10문제로 전투력과 전 세계 순위를 확인해요</span></div>
+    <div><b>📖 왕초보 레슨</b><span>폰, 나이트부터 체크메이트까지 차근차근</span></div>
+  </div>
+
+  <div class="how">
+    <b>버튼을 눌렀는데 안 열리나요?</b><br>
+    토스 앱에서 검색창에 <b>'말랑말랑 두뇌 체스'</b>를 검색하면 바로 나와요.
+    <br><button class="copy" id="copy">게임 이름 복사하기</button>
+  </div>
+
+  <footer>
+    운영: 쩨비스타일 · 문의 zzebi.studio@gmail.com<br>
+    토스 앱이 있어야 플레이할 수 있어요. 토스가 없으면 앱 설치 화면으로 이동해요.
+  </footer>
+</main>
+
+<div class="dock">
+  <a class="play" id="play" href="https://minion.toss.im/XfyTxpQn">토스에서 플레이하기 ▶</a>
+  <a class="alt" id="alt" href="https://minion.toss.im/XfyTxpQn">다른 방법으로 열기</a>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+  // 어디서 왔는지 이어서 넘겨요 (예: ?src=daangn)
+  const q = new URLSearchParams(location.search);
+  const src = (q.get('src') || 'lp').replace(/[^a-z0-9_-]/gi, '').slice(0, 20) || 'lp';
+  const path = 'malang-chess?src=' + src;
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  const play = document.getElementById('play');
+  // 1초 뒤 스토어로 넘기는 타이머 없이, 토스 앱을 직접 열어요
+  if (android) {
+    play.href = 'intent://' + path + '#Intent;scheme=intoss;package=viva.republica.toss;end';
+  } else if (ios) {
+    play.href = 'intoss://' + path;
+  }
+  const toast = (t) => {
+    const el = document.getElementById('toast');
+    el.textContent = t;
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 1800);
+  };
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText('말랑말랑 두뇌 체스');
+      toast('복사했어요! 토스 검색창에 붙여 넣으세요');
+    } catch (e) {
+      toast("토스에서 '말랑말랑 두뇌 체스'를 검색해 주세요");
+    }
+  });
+}
+</script>
+</body>
+</html>
