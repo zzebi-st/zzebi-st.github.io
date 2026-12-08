@@ -39,6 +39,12 @@
   .play{display:block;max-width:448px;margin:0 auto;text-align:center;text-decoration:none;color:#fff;font-weight:900;font-size:20px;padding:17px 0;border-radius:999px;background:linear-gradient(#ff8a4c,#e0582b);border:4px solid #fff;box-shadow:0 7px 0 #a84a22,0 14px 22px rgba(80,30,10,.3)}
   .play:active{transform:translateY(3px);box-shadow:0 4px 0 #a84a22}
   .alt{display:block;text-align:center;font-size:13px;color:var(--sub);margin-top:8px}
+  .rating{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #3a2418;border-radius:14px;padding:12px;margin:14px 0 4px}
+  .rating .mark{flex:none;width:58px;height:58px;border-radius:50%;background:#1f9d55;color:#fff;display:grid;place-items:center;text-align:center;font-weight:900;font-size:13px;line-height:1.15;border:3px solid #0f6b38}
+  .rating dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12.5px;color:var(--ink)}
+  .rating dt{color:var(--sub)}
+  .rating dd{margin:0;font-weight:700}
+  .rtop{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:800;color:#0f6b38;background:#e3f6ea;border:1.5px solid #1f9d55;border-radius:999px;padding:4px 12px}
   .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#3a2418;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.on{opacity:1}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -51,7 +57,7 @@
     <img class="brain" src="brain1.webp" alt="">
     <h1>체스 하나도 몰라도 괜찮아요<br>하루 한 판, 두뇌를 말랑하게</h1>
     <p class="lead">토스 앱 안에서 바로 하는 무료 체스 게임이에요. 설치할 필요 없이 토스에서 열려요.</p>
-    <span class="badge">토스 미니앱</span>
+    <span class="badge">토스 미니앱 · 체스 퍼즐 게임</span><br><span class="rtop">● 전체 이용가 게임</span>
   </section>
 
   <div class="shots" aria-label="게임 화면">
@@ -69,6 +75,19 @@
     <div><b>🌍 내 실력 측정</b><span>10문제로 전투력과 전 세계 순위를, 3분 스피드전으로 순발력을 재요</span></div>
     <div><b>📖 왕초보 레슨</b><span>폰, 나이트부터 체크메이트까지 차근차근</span></div>
   </div>
+
+  <section class="rating" aria-label="게임물 등급 정보">
+    <div class="mark">전체<br>이용가</div>
+    <dl>
+      <dt>게임물명</dt><dd>말랑말랑 두뇌 체스</dd>
+      <dt>이용등급</dt><dd>전체 이용가</dd>
+      <dt>내용정보</dt><dd>폭력성</dd>
+      <dt>등급분류번호</dt><dd>MSFT-SG-261201-0074</dd>
+      <dt>등급분류일자</dt><dd>2026. 12. 01</dd>
+      <dt>등급분류기관</dt><dd>자체등급분류사업자 (Microsoft Store, IARC)</dd>
+      <dt>제작·배급</dt><dd>쩨비스타일 (대표 함종수)</dd>
+    </dl>
+  </section>
 
   <div class="how">
     <b>버튼을 눌렀는데 안 열리나요?</b><br>
