@@ -123,6 +123,25 @@
   } else if (ios) {
     play.href = 'intoss://' + path;
   }
+  // 방문·버튼 클릭 수 세기 (한 기기는 하루에 한 번씩만 셈)
+  const NS = 'zzebi-malang-lp';
+  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+  const count = (type) => {
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('lpstat') || '{}'); } catch (e) {}
+    const mark = type + '_' + src + '_' + day;
+    if (seen[mark]) return;
+    seen = {}; // 지난 날짜 기록은 비워요
+    try { const old = JSON.parse(localStorage.getItem('lpstat') || '{}'); for (const k in old) if (k.endsWith(day)) seen[k] = 1; } catch (e) {}
+    seen[mark] = 1;
+    try { localStorage.setItem('lpstat', JSON.stringify(seen)); } catch (e) {}
+    for (const key of [mark, type + '_' + src]) {
+      try { fetch('https://abacus.jasoncameron.dev/hit/' + NS + '/' + key, { keepalive: true, mode: 'no-cors' }); } catch (e) {}
+    }
+  };
+  count('visit');
+  play.addEventListener('click', () => count('play'));
+  document.getElementById('alt').addEventListener('click', () => count('alt'));
   const toast = (t) => {
     const el = document.getElementById('toast');
     el.textContent = t;
@@ -130,6 +149,7 @@
     setTimeout(() => el.classList.remove('on'), 1800);
   };
   document.getElementById('copy').addEventListener('click', async () => {
+    count('copy');
     try {
       await navigator.clipboard.writeText('말랑말랑 두뇌 체스');
       toast('복사했어요! 토스 검색창에 붙여 넣으세요');

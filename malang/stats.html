@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>광고 유입 통계</title>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f6efe6;color:#3b2a20}
+  main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{font-size:13px;color:#8a7262;margin:0 0 16px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs button{border:0;border-radius:999px;padding:8px 14px;background:#fff;font-size:14px;color:#3b2a20}
+  .tabs button.on{background:#e8607a;color:#fff;font-weight:700}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .card{background:#fff;border-radius:16px;padding:14px}
+  .card b{display:block;font-size:28px}
+  .card span{font-size:13px;color:#8a7262}
+  .rate{grid-column:1/-1;text-align:center;font-size:15px}
+  .rate b{display:inline;font-size:22px;color:#e8607a}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14px}
+  th,td{padding:10px 8px;text-align:center;border-bottom:1px solid #f1e6da}
+  th{background:#fbf5ee;font-size:12px;color:#8a7262}
+  .note{font-size:12px;color:#8a7262;line-height:1.6;margin-top:14px}
+  .reload{width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;background:#3b2a20;color:#fff;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <h1>말랑말랑 두뇌 체스 · 광고 유입</h1>
+  <p class="sub" id="when">불러오는 중…</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="cards">
+    <div class="card"><span>사이트 방문 (누적)</span><b id="tv">-</b></div>
+    <div class="card"><span>토스 버튼 클릭 (누적)</span><b id="tp">-</b></div>
+    <div class="card rate" id="rate">-</div>
+  </div>
+  <table>
+    <thead><tr><th>날짜</th><th>방문</th><th>토스로 가기</th><th>다른 방법</th><th>이름 복사</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <button class="reload" id="reload">새로고침</button>
+  <p class="note">
+    · 한 사람(한 기기)은 하루에 한 번씩만 세요.<br>
+    · 토스 버튼 클릭 = "토스에서 플레이하기" 버튼을 누른 사람이에요.<br>
+    · 실제로 게임에 들어간 사람 수는 토스 콘솔 이벤트 <b>ad_entry</b> (src=daangn)에서 확인할 수 있어요.<br>
+    · 2026-12-09부터 집계해요.
+  </p>
+</main>
+<script>
+{
+  const NS = 'zzebi-malang-lp';
+  const SOURCES = [['daangn', '당근'], ['lp', '직접 방문']];
+  let src = new URLSearchParams(location.search).get('src') || 'daangn';
+  const get = async (key) => {
+    try {
+      const r = await fetch('https://abacus.jasoncameron.dev/get/' + NS + '/' + key, { cache: 'no-store' });
+      if (!r.ok) return 0;
+      const j = await r.json();
+      return j.value || 0;
+    } catch (e) { return 0; }
+  };
+  const days = () => {
+    const out = [];
+    const now = Date.now() + 9 * 3600e3;
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(now - i * 86400e3).toISOString().slice(0, 10);
+      out.push([d.replace(/-/g, ''), d.slice(5).replace('-', '/')]);
+    }
+    return out;
+  };
+  const tabs = document.getElementById('tabs');
+  SOURCES.forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => { src = k; load(); };
+    b.dataset.k = k;
+    tabs.appendChild(b);
+  });
+  async function load() {
+    [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.k === src));
+    document.getElementById('when').textContent = '불러오는 중…';
+    const [tv, tp] = await Promise.all([get('visit_' + src), get('play_' + src)]);
+    document.getElementById('tv').textContent = tv.toLocaleString();
+    document.getElementById('tp').textContent = tp.toLocaleString();
+    document.getElementById('rate').innerHTML = tv
+      ? '방문자 중 <b>' + Math.round(tp / tv * 100) + '%</b>가 토스 버튼을 눌렀어요'
+      : '아직 방문 기록이 없어요';
+    const list = days();
+    const vals = await Promise.all(list.map(([d]) =>
+      Promise.all(['visit', 'play', 'alt', 'copy'].map(t => get(t + '_' + src + '_' + d)))));
+    document.getElementById('rows').innerHTML = list.map(([, label], i) =>
+      '<tr><td>' + label + '</td>' + vals[i].map(v => '<td>' + v + '</td>').join('') + '</tr>').join('');
+    document.getElementById('when').textContent = '마지막 확인: ' + new Date().toLocaleString('ko-KR');
+  }
+  document.getElementById('reload').onclick = load;
+  load();
+}
+</script>
+</body>
+</html>
