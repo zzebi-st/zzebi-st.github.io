@@ -82,15 +82,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <video id="video" playsinline muted autoplay style="opacity:0"></video>
     <canvas id="camView" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></canvas>
     <svg id="guide" viewBox="0 0 100 133" preserveAspectRatio="xMidYMid slice">
-      <defs><mask id="hole"><rect width="100" height="133" fill="#fff"/><ellipse cx="50" cy="62" rx="27" ry="36" fill="#000"/></mask></defs>
+      <defs><mask id="hole"><rect width="100" height="133" fill="#fff"/><ellipse cx="50" cy="62" rx="30" ry="36" fill="#000"/></mask></defs>
       <rect width="100" height="133" fill="#000" opacity=".45" mask="url(#hole)"/>
-      <ellipse id="ring" cx="50" cy="62" rx="27" ry="36" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 1.4"/>
-      <line x1="50" y1="30" x2="50" y2="94" stroke="#fff" stroke-width=".25" opacity=".4"/>
-      <line x1="29" y1="56" x2="71" y2="56" stroke="#fff" stroke-width=".25" opacity=".4"/>
+      <ellipse id="ring" cx="50" cy="62" rx="30" ry="36" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 1.4"/>
+      <g id="feat" fill="none" stroke="#fff" stroke-width=".55" opacity=".75" stroke-linecap="round">
+        <path d="M30 39.5 Q36 36.5 42 38.5"/><path d="M58 38.5 Q64 36.5 70 39.5"/>
+        <ellipse cx="36" cy="50" rx="5.6" ry="2.3"/><ellipse cx="64" cy="50" rx="5.6" ry="2.3"/>
+        <path d="M50 52 L50 65 M46 68 Q50 70.5 54 68"/>
+        <path d="M41 78.5 Q50 83 59 78.5"/>
+      </g>
     </svg>
     <div id="camMsg">얼굴을 선 안에 맞춰 주세요</div>
+    <div id="count" style="position:absolute;left:50%;top:76%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;background:#3ddc97;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;color:#0f0f12;box-shadow:0 6px 24px #0008;pointer-events:none;opacity:0;transition:opacity .15s"></div>
+    <div id="flash" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s"></div>
     <div id="camDbg" style="position:absolute;left:8px;top:52px;font-size:11px;color:#8f8;text-shadow:0 1px 2px #000;white-space:pre"></div>
-    <div id="camHint">밝은 곳에서 · 안경은 벗고 · 앞머리는 넘겨 주세요<br>자세가 맞으면 자동으로 찍혀요</div>
+    <div id="camHint" style="z-index:1">밝은 곳에서 · 안경은 벗고 · 앞머리는 넘겨 주세요<br>자세가 맞으면 자동으로 찍혀요</div>
   </div>
   <div id="camBar"><button id="camBack">취소</button><button id="shot" aria-label="촬영"></button><span style="width:30px"></span></div>
 </section>
@@ -114,6 +120,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   </div>
 </section>
 
+<div id="busy" style="position:fixed;inset:0;z-index:50;background:#000c;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:16px;font-weight:700"><div style="width:44px;height:44px;border:4px solid #fff3;border-top-color:#ff3d7f;border-radius:50%;animation:sp 0.8s linear infinite"></div><span id="busyT">헤어스타일 입히는 중…</span></div>
+<style>@keyframes sp{to{transform:rotate(360deg)}}</style>
 <script src="mp/face_mesh.js"></script>
 <script src="delaunator.min.js"></script>
 <script src="templates.js"></script>
@@ -136,19 +144,34 @@ document.querySelectorAll('#gseg button').forEach((b) => b.onclick = () => { gen
 })();
 
 // 사진 → 사용자
-async function fromCanvas(c, mode) {
+const busy = (on, t) => { $('#busy').style.display = on ? 'flex' : 'none'; if (t) $('#busyT').textContent = t; };
+function shrink(c, max) {
+  const k = Math.min(1, max / Math.max(c.width, c.height)); if (k === 1) return c;
+  const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+  o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o;
+}
+async function fromCanvas(src, mode, hintPts) {
   if (!ready) { alert('잠시만요, 준비 중이에요'); return; }
-  const pts = await E.detect(c, c.width, c.height);
-  if (!pts) { alert('얼굴을 찾지 못했어요. 정면 사진으로 다시 해 주세요.'); return; }
-  const q = E.pose(pts, c.width, c.height);
-  const warn = E.poseCheck(q, 'photo');
-  user = E.prepUser({ img: c, pts, w: c.width, h: c.height });
-  { const k = Math.min(1, 800 / Math.max(c.width, c.height)); const th = document.createElement('canvas'); th.width = Math.round(c.width * k); th.height = Math.round(c.height * k); th.getContext('2d').drawImage(c, 0, 0, th.width, th.height); user.thumb = th; }
-  // 원본 비교용: 틀 좌표로 맞춘 원본 사진
-  list = TEMPLATES.filter((t) => !gender || t.g === gender); idx = 0; likes = []; cache.clear();
-  $('#warn').textContent = warn.length ? '⚠ ' + warn.join(' · ') + ' — 결과가 어색할 수 있어요' : '';
-  $('#likes').innerHTML = '';
-  show('res'); renderDeck();
+  busy(true, mode === 'cam' ? '헤어스타일 입히는 중…' : '얼굴 찾는 중…');
+  await new Promise((r) => setTimeout(r, 40));     // 처리 화면을 먼저 그리기
+  try {
+    const c = shrink(src, 960);                      // 큰 사진은 줄여서 처리 (멈춤 방지)
+    const k = c.width / src.width;
+    await withTimeout(E.reset(), 1500);
+    let pts = await withTimeout(E.detect(c, c.width, c.height), 6000);
+    if (!pts || pts === 'timeout') pts = hintPts ? hintPts.map((p) => [p[0] * k, p[1] * k, p[2] * k]) : null;
+    if (!pts) { busy(false); alert('얼굴을 찾지 못했어요. 정면 사진으로 다시 해 주세요.'); show('home'); return; }
+    const q = E.pose(pts, c.width, c.height);
+    const warn = E.poseCheck(q, 'photo');
+    user = E.prepUser({ img: c, pts, w: c.width, h: c.height });
+    { const th = shrink(c, 700); user.thumb = th === c ? (() => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); return t; })() : th; }
+    list = TEMPLATES.filter((t) => !gender || t.g === gender); idx = 0; likes = []; cache.clear();
+    $('#warn').textContent = warn.length ? '⚠ ' + warn.join(' · ') + ' — 결과가 어색할 수 있어요' : '';
+    $('#likes').innerHTML = '';
+    show('res'); renderDeck();
+  } catch (e) {
+    alert('처리 중 문제가 생겼어요: ' + (e && e.message ? e.message : e)); show('home');
+  } finally { busy(false); }
 }
 async function fromURL(src) {
   const im = new Image(); im.src = src; await im.decode();
@@ -256,12 +279,15 @@ function drawLoop() {
 function stopCam() { loopOn = false; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; }
 $('#camBack').onclick = () => { stopCam(); show('home'); };
 $('#shot').onclick = () => capture();
+window.addEventListener('error', (e) => { busy(false); const d = document.querySelector('#camDbg'); if (d) d.textContent = '오류: ' + e.message; });
+window.addEventListener('unhandledrejection', (e) => { busy(false); const d = document.querySelector('#camDbg'); if (d) d.textContent = '오류: ' + (e.reason && e.reason.message || e.reason); });
 // 얼굴 인식은 작은 화면(긴 쪽 256px)으로 초당 약 8번만 — 화면이 버벅이지 않게
 const det = document.createElement('canvas');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function withTimeout(p, ms) { return Promise.race([p, sleep(ms).then(() => 'timeout')]); }
+let lastPts = null, okSince = 0;
 async function camLoop() {
-  const v = $('#video');
+  const v = $('#video'); okSince = 0; lastPts = null;
   while (loopOn) {
     const t0 = performance.now();
     if (!v.videoWidth) { await sleep(150); continue; }
@@ -275,16 +301,32 @@ async function camLoop() {
     if (pts) pts = pts.map((p) => [p[0] / sc, p[1] / sc, p[2] / sc]);
     let msg = '얼굴을 선 안에 맞춰 주세요', ok = false;
     if (pts) {
-      const q = E.pose(pts, v.videoWidth, v.videoHeight);
-      const vis = visibleBox(v); q.fcx = 1 - ((pts[234][0] + pts[454][0]) / 2 - vis.x) / vis.w; q.fcy = ((pts[10][1] + pts[152][1]) / 2 - vis.y) / vis.h; q.size = Math.hypot(pts[454][0] - pts[234][0], pts[454][1] - pts[234][1]) / vis.w;
-      const m = E.poseCheck(q, 'cam'); ok = !m.length; msg = ok ? '좋아요! 그대로 있어 주세요' : m[0];
+      // 화면 좌표로 바꿔서 가이드 원(이마 위~턱)과 비교
+      const vis = visibleBox(v), r = $('#camWrap').getBoundingClientRect(), e = $('#ring').getBoundingClientRect();
+      const sx = (p) => r.left + (1 - (p[0] - vis.x) / vis.w) * r.width, sy = (p) => r.top + (p[1] - vis.y) / vis.h * r.height;
+      const top = sy(pts[10]), bot = sy(pts[152]), cx = (sx(pts[234]) + sx(pts[454])) / 2, fh = bot - top;
+      const ecx = e.left + e.width / 2, ecy = e.top + e.height / 2;
+      const m = [];
+      if (fh < e.height * 0.86) m.push('조금 더 가까이 와 주세요');
+      else if (fh > e.height * 1.1) m.push('조금 멀리 떨어져 주세요');
+      if (Math.abs(cx - ecx) > e.width * 0.09) m.push(cx < ecx ? '오른쪽으로 조금 움직여 주세요' : '왼쪽으로 조금 움직여 주세요');
+      if (Math.abs((top + bot) / 2 - ecy) > e.height * 0.08) m.push((top + bot) / 2 < ecy ? '얼굴을 조금 아래로' : '얼굴을 조금 위로');
+      m.push(...E.poseCheck(E.pose(pts, v.videoWidth, v.videoHeight), 'photo'));
+      ok = !m.length; msg = ok ? '좋아요! 그대로 있어 주세요' : m[0];
+      lastPts = pts;
     }
-    good = ok ? good + 1 : 0;
-    $('#camDbg').textContent = `크기 ${v.videoWidth}×${v.videoHeight} · 얼굴 ${pts ? '찾음' : '없음'} · ${Math.round(performance.now() - t0)}ms`;
-    $('#ring').setAttribute('stroke', ok ? '#3ddc97' : '#fff'); $('#ring').setAttribute('stroke-dasharray', ok ? '' : '2 1.4');
-    $('#camMsg').textContent = ok && good >= 2 ? `${Math.max(1, 3 - Math.floor((good - 2) / 3))}…` : msg;
-    if (good >= 10) { capture(); break; }        // 약 1.2초 동안 자세 유지되면 촬영
-    await sleep(Math.max(30, 120 - (performance.now() - t0)));
+    const now = performance.now();
+    okSince = ok ? (okSince || now) : 0;
+    $('#camDbg').textContent = `크기 ${v.videoWidth}×${v.videoHeight} · 얼굴 ${pts ? '찾음' : '없음'} · ${Math.round(now - t0)}ms`;
+    const col = ok ? '#3ddc97' : '#fff';
+    $('#ring').setAttribute('stroke', col); $('#ring').setAttribute('stroke-dasharray', ok ? '' : '2 1.4'); $('#feat').setAttribute('stroke', col);
+    $('#camMsg').textContent = msg;
+    // 자세가 맞으면 3 → 2 → 1 → 찰칵 (각 0.7초), 자세가 흐트러지면 처음부터
+    const el = ok ? now - okSince : -1, cnt = $('#count');
+    if (el >= 0 && el < 2100) { cnt.textContent = String(3 - Math.floor(el / 700)); cnt.style.opacity = 1; }
+    else cnt.style.opacity = 0;
+    if (el >= 2100) { cnt.style.opacity = 0; capture(); break; }
+    await sleep(Math.max(30, 110 - (performance.now() - t0)));
   }
 }
 function visibleBox(v) { const r = v.getBoundingClientRect(), s = Math.max(r.width / v.videoWidth, r.height / v.videoHeight); const w = r.width / s, h = r.height / s; return { x: (v.videoWidth - w) / 2, y: (v.videoHeight - h) / 2, w, h }; }
@@ -292,7 +334,10 @@ function capture() {
   const v = $('#video'); if (!v.videoWidth) return;
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
   const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0); // 거울처럼
-  stopCam(); setTimeout(() => fromCanvas(c, 'cam'), 30);
+  const hint = lastPts ? lastPts.map((p) => [c.width - p[0], p[1], p[2]]) : null;   // 거울에 맞춰 좌우 반전
+  const f = $('#flash'); f.style.opacity = 1; setTimeout(() => (f.style.opacity = 0), 120);
+  loopOn = false; $('#count').style.opacity = 0;
+  setTimeout(() => { stopCam(); fromCanvas(c, 'cam', hint); }, 160);
 }
 </script>
 </body>

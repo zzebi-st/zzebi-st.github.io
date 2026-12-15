@@ -38,6 +38,9 @@
     return job;
   }
 
+  /** 영상 추적 상태 초기화(사진 한 장을 새로 인식하기 전에) */
+  function reset() { const job = fmBusy.then(() => fm && fm.reset()); fmBusy = job.catch(() => {}); return job; }
+
   // ── 자세 검사 (정면 가이드) ──
   function pose(P, w, h) {
     const fw = Math.hypot(P[454][0] - P[234][0], P[454][1] - P[234][1]);
@@ -301,5 +304,5 @@
     return out;
   }
 
-  window.HairEngine = { initMesh, detect, pose, poseCheck, loadTemplate, prepUser, compose, W, H };
+  window.HairEngine = { initMesh, detect, reset, pose, poseCheck, loadTemplate, prepUser, compose, W, H };
 })();
