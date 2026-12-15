@@ -157,10 +157,20 @@ async function fromCanvas(src, mode, hintPts) {
   try {
     const c = shrink(src, 960);                      // 큰 사진은 줄여서 처리 (멈춤 방지)
     const k = c.width / src.width;
-    await withTimeout(E.reset(), 1500);
-    let pts = await withTimeout(E.detect(c, c.width, c.height), 6000);
-    if (!pts || pts === 'timeout') pts = hintPts ? hintPts.map((p) => [p[0] * k, p[1] * k, p[2] * k]) : null;
-    if (!pts) { busy(false); alert('얼굴을 찾지 못했어요. 정면 사진으로 다시 해 주세요.'); show('home'); return; }
+    const valid = (p) => Array.isArray(p) && p.length >= 468 && p.every((q) => q && isFinite(q[0]) && isFinite(q[1]));
+    // 1) 사진에서 다시 찾기 (작은 크기로) → 2) 실패하면 카메라 화면에서 찾아둔 얼굴 위치 사용
+    let pts = null, how = '';
+    try {
+      await withTimeout(E.reset(), 1500);
+      const d = shrink(c, 480), kd = c.width / d.width;
+      const r = await withTimeout(E.detect(d, d.width, d.height), 6000);
+      if (valid(r)) { pts = r.map((p) => [p[0] * kd, p[1] * kd, (p[2] || 0) * kd]); how = '사진 인식'; }
+    } catch (e) { how = '사진 인식 실패'; }
+    if (!valid(pts) && hintPts) {
+      const h = hintPts.map((p) => [p[0] * k, p[1] * k, (p[2] || 0) * k]);
+      if (valid(h)) { pts = h; how = '카메라 위치 사용'; }
+    }
+    if (!valid(pts)) { busy(false); alert('얼굴을 찾지 못했어요. 밝은 곳에서 정면으로 다시 찍어 주세요.'); show('home'); return; }
     const q = E.pose(pts, c.width, c.height);
     const warn = E.poseCheck(q, 'photo');
     user = E.prepUser({ img: c, pts, w: c.width, h: c.height });
@@ -169,6 +179,7 @@ async function fromCanvas(src, mode, hintPts) {
     $('#warn').textContent = warn.length ? '⚠ ' + warn.join(' · ') + ' — 결과가 어색할 수 있어요' : '';
     $('#likes').innerHTML = '';
     show('res'); renderDeck();
+    $('#sMeta').textContent += ' · ' + how;
   } catch (e) {
     alert('처리 중 문제가 생겼어요: ' + (e && e.message ? e.message : e)); show('home');
   } finally { busy(false); }

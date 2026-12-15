@@ -91,10 +91,12 @@
   function meanColor(ctx, P, idx, r) {
     let s = [0, 0, 0], n = 0;
     for (const i of idx) {
+      if (!P[i] || !isFinite(P[i][0]) || !isFinite(P[i][1])) continue;
       const x = Math.round(P[i][0]) - r, y = Math.round(P[i][1]) - r;
-      const d = ctx.getImageData(x, y, 2 * r + 1, 2 * r + 1).data;
+      const d = ctx.getImageData(x | 0, y | 0, (2 * r + 1) | 0, (2 * r + 1) | 0).data;
       for (let k = 0; k < d.length; k += 4) { s[0] += d[k]; s[1] += d[k + 1]; s[2] += d[k + 2]; n++; }
     }
+    if (!n) return [0.8, 0.65, 0.55];
     return s.map((v) => v / n / 255);
   }
 
@@ -184,6 +186,7 @@
     const o = Object.assign({ feather: 0.06, forehead: 0.9, skinFix: 1, warp: 1, debug: false, shrink: 0.97, dehair: true }, opt);
     const S = ALIGN.map((i) => user.pts[i]), D = ALIGN.map((i) => t.pts[i]);
     const T = similarity(S, D);
+    if (!T.every(isFinite)) throw new Error('얼굴 위치 계산 실패');
     const uOv = OVAL.map((i) => apply(T, user.pts[i]));
     // 틀 메시 목적지: 윤곽은 내 얼굴 윤곽으로, 1고리는 절반만, 2고리·테두리는 고정
     const m = t.mesh;
@@ -242,8 +245,9 @@
     const x0 = Math.max(0, Math.floor(Math.min(...uOv.map((p) => p[0])))), x1 = Math.min(W, Math.ceil(Math.max(...uOv.map((p) => p[0]))));
     // 1차: 눈썹 위 이마가 얼마나 머리카락인지
     const yA = Math.floor(browTop - fw * 0.015);
-    if (yA <= top) return;
-    const img = fx.getImageData(x0, top, x1 - x0, Math.ceil(eyeTop) - top);
+    if (yA <= top || !isFinite(eyeTop) || !isFinite(browTop) || !(x1 > x0)) return;
+    const gh = Math.ceil(eyeTop) - top; if (!(gh > 0)) return;
+    const img = fx.getImageData(x0 | 0, top | 0, (x1 - x0) | 0, gh | 0);
     const d = img.data, w = x1 - x0;
     const score = (k) => {
       const c = toYCC(d[k], d[k + 1], d[k + 2]);
