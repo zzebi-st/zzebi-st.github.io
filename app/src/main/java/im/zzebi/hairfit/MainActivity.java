@@ -88,6 +88,9 @@ public class MainActivity extends Activity {
             }
         });
 
+        // 카메라 권한을 앱 시작 때 먼저 받아 둬요 (웹 카메라 요청 전에 허용돼 있어야 안정적)
+        if (!hasCamera()) requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+        WebView.setWebContentsDebuggingEnabled(true);
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
     }
 
@@ -99,7 +102,8 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
-        if (code != REQ_CAMERA || pendingPermission == null) return;
+        if (code != REQ_CAMERA) return;
+        if (pendingPermission == null) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             pendingPermission.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
         } else {
