@@ -139,7 +139,7 @@ document.querySelectorAll('#gseg button').forEach((b) => b.onclick = () => { gen
   try { await E.initMesh('mp/'); await Promise.all(TEMPLATES.map(E.loadTemplate));
     // 엔진 예열: 카메라용 작은 크기로 한 번 돌려 두면 첫 화면이 멈추지 않아요
     { const w = document.createElement('canvas'); w.width = 256; w.height = 192; w.getContext('2d').fillRect(0, 0, 256, 192); await E.detect(w, 256, 192); }
-    ready = true; $('#loadMsg').textContent = '준비 완료 · 틀 ' + TEMPLATES.length + '개'; }
+    ready = true; $('#loadMsg').textContent = '준비 완료 · 틀 ' + TEMPLATES.length + '개 · ' + (E.NATIVE ? '안드로이드 인식' : '웹 인식'); }
   catch (e) { $('#loadMsg').textContent = '준비 실패: ' + e; }
 })();
 
@@ -162,7 +162,7 @@ async function fromCanvas(src, mode, hintPts) {
     let pts = null, how = '';
     try {
       await withTimeout(E.reset(), 1500);
-      const d = shrink(c, 480), kd = c.width / d.width;
+      const d = shrink(c, E.NATIVE ? 720 : 480), kd = c.width / d.width;
       const r = await withTimeout(E.detect(d, d.width, d.height), 6000);
       if (valid(r)) { pts = r.map((p) => [p[0] * kd, p[1] * kd, (p[2] || 0) * kd]); how = '사진 인식'; }
     } catch (e) { how = '사진 인식 실패'; }
@@ -302,7 +302,7 @@ async function camLoop() {
   while (loopOn) {
     const t0 = performance.now();
     if (!v.videoWidth) { await sleep(150); continue; }
-    const sc = 256 / Math.max(v.videoWidth, v.videoHeight);
+    const sc = (E.NATIVE ? 480 : 256) / Math.max(v.videoWidth, v.videoHeight);
     const dw = Math.round(v.videoWidth * sc), dh = Math.round(v.videoHeight * sc);
     if (det.width !== dw) { det.width = dw; det.height = dh; }
     det.getContext('2d').drawImage(v, 0, 0, dw, dh);

@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
         // 카메라 권한을 앱 시작 때 먼저 받아 둬요 (웹 카메라 요청 전에 허용돼 있어야 안정적)
         if (!hasCamera()) requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
         WebView.setWebContentsDebuggingEnabled(true);
+        web.addJavascriptInterface(new FaceBridge(this, web), "HairNative");
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
     }
 

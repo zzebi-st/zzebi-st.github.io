@@ -12,8 +12,14 @@
   const W = 600, H = 800;
 
   // ── 얼굴 인식 ──
+  // 앱(APK) 안에서는 안드로이드 얼굴 인식(ML Kit, CPU)을 쓰고, 브라우저에서는 MediaPipe를 써요
+  const NATIVE = !!(window.HairNative && window.HairNative.available && window.HairNative.available());
+  const validPts = (p) => Array.isArray(p) && p.length >= 468 && p.every((q) => q && isFinite(q[0]) && isFinite(q[1]));
+  let nid = 0; const waiters = {};
+  window.__nativeFace = (id, pts) => { const w = waiters[id]; delete waiters[id]; if (w) w(pts); };
   let fm = null, fmBusy = Promise.resolve(), lastRes = null;
   async function initMesh(base) {
+    if (NATIVE) return true;
     if (fm) return fm;
     const blobs = {};
     if (window.MP_B64) for (const k in MP_B64) {
@@ -28,18 +34,28 @@
   }
   /** 이미지/비디오/캔버스에서 얼굴 점(px). 없으면 null */
   function detect(src, w, h) {
+    if (NATIVE) {
+      const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h);
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.88);
+      return new Promise((resolve) => {
+        const id = ++nid; waiters[id] = (p) => resolve(validPts(p) ? p : null);
+        try { window.HairNative.detect(id, url); } catch (e) { delete waiters[id]; resolve(null); }
+      });
+    }
     const job = fmBusy.then(async () => {
       lastRes = null;
       await fm.send({ image: src });
       const lm = lastRes && lastRes.multiFaceLandmarks && lastRes.multiFaceLandmarks[0];
-      return lm ? lm.map((p) => [p.x * w, p.y * h, p.z * w]) : null;
+      const pts = lm ? lm.map((p) => [p.x * w, p.y * h, p.z * w]) : null;
+      return validPts(pts) ? pts : null;
     });
     fmBusy = job.catch(() => {});
     return job;
   }
 
   /** 영상 추적 상태 초기화(사진 한 장을 새로 인식하기 전에) */
-  function reset() { const job = fmBusy.then(() => fm && fm.reset()); fmBusy = job.catch(() => {}); return job; }
+  function reset() { if (NATIVE) return Promise.resolve(); const job = fmBusy.then(() => fm && fm.reset()); fmBusy = job.catch(() => {}); return job; }
 
   // ── 자세 검사 (정면 가이드) ──
   function pose(P, w, h) {
@@ -308,5 +324,5 @@
     return out;
   }
 
-  window.HairEngine = { initMesh, detect, reset, pose, poseCheck, loadTemplate, prepUser, compose, W, H };
+  window.HairEngine = { NATIVE, initMesh, detect, reset, pose, poseCheck, loadTemplate, prepUser, compose, W, H };
 })();
