@@ -114,7 +114,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   </div>
 </section>
 
-<script src="mp/assets.js"></script><script src="mp/face_mesh.js"></script>
+<script src="mp/face_mesh.js"></script>
 <script src="delaunator.min.js"></script>
 <script src="templates.js"></script>
 <script src="engine.js"></script>
@@ -128,7 +128,10 @@ const show = (id) => document.querySelectorAll('.scr').forEach((s) => s.classLis
 ['s0','s1','s2','s3'].forEach((s) => { const i = new Image(); i.src = 'test/' + s + '.jpg'; i.onclick = () => fromURL(i.src); $('#samples').appendChild(i); });
 document.querySelectorAll('#gseg button').forEach((b) => b.onclick = () => { gender = b.dataset.g; document.querySelectorAll('#gseg button').forEach((x) => x.classList.toggle('on', x === b)); });
 (async () => {
-  try { await E.initMesh('mp/'); await Promise.all(TEMPLATES.map(E.loadTemplate)); ready = true; $('#loadMsg').textContent = '준비 완료 · 틀 ' + TEMPLATES.length + '개'; }
+  try { await E.initMesh('mp/'); await Promise.all(TEMPLATES.map(E.loadTemplate));
+    // 엔진 예열: 카메라용 작은 크기로 한 번 돌려 두면 첫 화면이 멈추지 않아요
+    { const w = document.createElement('canvas'); w.width = 256; w.height = 192; w.getContext('2d').fillRect(0, 0, 256, 192); await E.detect(w, 256, 192); }
+    ready = true; $('#loadMsg').textContent = '준비 완료 · 틀 ' + TEMPLATES.length + '개'; }
   catch (e) { $('#loadMsg').textContent = '준비 실패: ' + e; }
 })();
 
@@ -140,6 +143,7 @@ async function fromCanvas(c, mode) {
   const q = E.pose(pts, c.width, c.height);
   const warn = E.poseCheck(q, 'photo');
   user = E.prepUser({ img: c, pts, w: c.width, h: c.height });
+  { const k = Math.min(1, 800 / Math.max(c.width, c.height)); const th = document.createElement('canvas'); th.width = Math.round(c.width * k); th.height = Math.round(c.height * k); th.getContext('2d').drawImage(c, 0, 0, th.width, th.height); user.thumb = th; }
   // 원본 비교용: 틀 좌표로 맞춘 원본 사진
   list = TEMPLATES.filter((t) => !gender || t.g === gender); idx = 0; likes = []; cache.clear();
   $('#warn').textContent = warn.length ? '⚠ ' + warn.join(' · ') + ' — 결과가 어색할 수 있어요' : '';
@@ -160,14 +164,17 @@ $('#file').onchange = (e) => { const f = e.target.files[0]; if (f) fromURL(URL.c
 // 합성(캐시)
 function composite(t) {
   const key = t.id + JSON.stringify(opt);
-  if (!cache.has(key)) { const t0 = performance.now(); const c = E.compose(user, t, opt); c._ms = Math.round(performance.now() - t0); cache.set(key, c); }
-  return cache.get(key);
+  if (cache.has(key)) { const c = cache.get(key); cache.delete(key); cache.set(key, c); return c; }
+  const t0 = performance.now(); const c = E.compose(user, t, opt); c._ms = Math.round(performance.now() - t0); cache.set(key, c);
+  // 메모리 보호: 최근 6장만 보관
+  while (cache.size > 6) { const k = cache.keys().next().value; const old = cache.get(k); old.width = old.height = 0; cache.delete(k); }
+  return c;
 }
 // 카드 덱
 function makeCard(t, depth) {
   const d = document.createElement('div'); d.className = 'card';
-  const c = composite(t); const img = new Image(); img.src = c.toDataURL('image/jpeg', 0.9); d.appendChild(img);
-  const o = new Image(); o.className = 'orig'; o.src = user.img.toDataURL('image/jpeg', 0.85); o.style.objectFit = 'contain'; o.style.background = '#000'; d.appendChild(o);
+  const c = composite(t); const v = document.createElement('canvas'); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); d.appendChild(v);
+  const o = document.createElement('canvas'); o.className = 'orig'; o.width = user.thumb.width; o.height = user.thumb.height; o.getContext('2d').drawImage(user.thumb, 0, 0); o.style.objectFit = 'contain'; o.style.background = '#000'; d.appendChild(o);
   d.insertAdjacentHTML('beforeend', `<div class="tag">${t.name}</div><div class="stamp like">찜</div><div class="stamp nope">패스</div>`);
   d.style.transform = `scale(${1 - depth * 0.04}) translateY(${depth * 14}px)`; d.style.zIndex = 10 - depth;
   d._ms = c._ms; return d;
@@ -184,7 +191,7 @@ function renderDeck() {
 }
 function next(liked) {
   const t = list[idx];
-  if (liked) { likes.push(t); const i = new Image(); i.src = composite(t).toDataURL('image/jpeg', 0.7); $('#likes').appendChild(i); }
+  if (liked) { likes.push(t); const c = composite(t), i = document.createElement('canvas'); i.width = 120; i.height = 160; i.getContext('2d').drawImage(c, 0, 0, 120, 160); i.style.height = '54px'; i.style.borderRadius = '8px'; $('#likes').appendChild(i); }
   idx++; renderDeck();
 }
 function fly(card, dir) { card.style.transition = 'transform .3s, opacity .3s'; card.style.transform = `translateX(${dir * 140}%) rotate(${dir * 25}deg)`; card.style.opacity = '0'; setTimeout(() => next(dir > 0), 260); }
@@ -210,7 +217,7 @@ $('#bLab').onclick = () => $('#lab').classList.add('on'); $('#labClose').onclick
 document.querySelectorAll('#lab input').forEach((inp) => {
   const k = inp.id.slice(2), sp = inp.nextElementSibling;
   const upd = () => { opt[k] = inp.type === 'checkbox' ? inp.checked : +inp.value; if (sp && sp.tagName === 'SPAN') sp.textContent = inp.value; };
-  upd(); inp.oninput = () => { upd(); if (user) renderDeck(); };
+  upd(); inp.oninput = upd; inp.onchange = () => { upd(); if (user) { cache.clear(); renderDeck(); } };
 });
 
 // 카메라 (정면 가이드 + 자동 촬영)
@@ -223,7 +230,7 @@ $('#bCam').onclick = async () => {
   const dbg = (t) => { $('#camDbg').textContent = t; };
   show('cam'); dbg('카메라 여는 중…');
   try {
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30, max: 30 } }, audio: false }); }
     catch (e1) { dbg('1차 실패 ' + e1.name + ' → 기본 설정으로 재시도'); stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
   } catch (e) { dbg('카메라 실패: ' + e.name + ' ' + (e.message || '')); $('#camMsg').textContent = '카메라를 열 수 없어요'; return; }
   const v = $('#video'); v.srcObject = stream;
@@ -249,24 +256,35 @@ function drawLoop() {
 function stopCam() { loopOn = false; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; }
 $('#camBack').onclick = () => { stopCam(); show('home'); };
 $('#shot').onclick = () => capture();
+// 얼굴 인식은 작은 화면(긴 쪽 256px)으로 초당 약 8번만 — 화면이 버벅이지 않게
+const det = document.createElement('canvas');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function withTimeout(p, ms) { return Promise.race([p, sleep(ms).then(() => 'timeout')]); }
 async function camLoop() {
   const v = $('#video');
   while (loopOn) {
-    const pts = await E.detect(v, v.videoWidth, v.videoHeight);
+    const t0 = performance.now();
+    if (!v.videoWidth) { await sleep(150); continue; }
+    const sc = 256 / Math.max(v.videoWidth, v.videoHeight);
+    const dw = Math.round(v.videoWidth * sc), dh = Math.round(v.videoHeight * sc);
+    if (det.width !== dw) { det.width = dw; det.height = dh; }
+    det.getContext('2d').drawImage(v, 0, 0, dw, dh);
+    let pts = await withTimeout(E.detect(det, dw, dh), 2500);
     if (!loopOn) break;
+    if (pts === 'timeout') { $('#camDbg').textContent = '얼굴 인식 지연 — 다시 시도 중'; continue; }
+    if (pts) pts = pts.map((p) => [p[0] / sc, p[1] / sc, p[2] / sc]);
     let msg = '얼굴을 선 안에 맞춰 주세요', ok = false;
     if (pts) {
-      // 화면에 보이는 영역(object-fit:cover) 기준으로 위치 판단
       const q = E.pose(pts, v.videoWidth, v.videoHeight);
       const vis = visibleBox(v); q.fcx = 1 - ((pts[234][0] + pts[454][0]) / 2 - vis.x) / vis.w; q.fcy = ((pts[10][1] + pts[152][1]) / 2 - vis.y) / vis.h; q.size = Math.hypot(pts[454][0] - pts[234][0], pts[454][1] - pts[234][1]) / vis.w;
       const m = E.poseCheck(q, 'cam'); ok = !m.length; msg = ok ? '좋아요! 그대로 있어 주세요' : m[0];
     }
     good = ok ? good + 1 : 0;
-    $('#camDbg').textContent = `크기 ${v.videoWidth}×${v.videoHeight} · 얼굴 ${pts ? '찾음' : '없음'}`;
+    $('#camDbg').textContent = `크기 ${v.videoWidth}×${v.videoHeight} · 얼굴 ${pts ? '찾음' : '없음'} · ${Math.round(performance.now() - t0)}ms`;
     $('#ring').setAttribute('stroke', ok ? '#3ddc97' : '#fff'); $('#ring').setAttribute('stroke-dasharray', ok ? '' : '2 1.4');
-    $('#camMsg').textContent = ok && good > 4 ? `${Math.max(1, 3 - Math.floor(good / 6))}…` : msg;
-    if (good >= 18) { capture(); break; }
-    await new Promise((r) => requestAnimationFrame(r));
+    $('#camMsg').textContent = ok && good >= 2 ? `${Math.max(1, 3 - Math.floor((good - 2) / 3))}…` : msg;
+    if (good >= 10) { capture(); break; }        // 약 1.2초 동안 자세 유지되면 촬영
+    await sleep(Math.max(30, 120 - (performance.now() - t0)));
   }
 }
 function visibleBox(v) { const r = v.getBoundingClientRect(), s = Math.max(r.width / v.videoWidth, r.height / v.videoHeight); const w = r.width / s, h = r.height / s; return { x: (v.videoWidth - w) / 2, y: (v.videoHeight - h) / 2, w, h }; }
@@ -274,7 +292,7 @@ function capture() {
   const v = $('#video'); if (!v.videoWidth) return;
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
   const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0); // 거울처럼
-  stopCam(); fromCanvas(c, 'cam');
+  stopCam(); setTimeout(() => fromCanvas(c, 'cam'), 30);
 }
 </script>
 </body>

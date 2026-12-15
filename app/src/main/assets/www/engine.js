@@ -216,6 +216,7 @@
     // 3) 틀 머리카락을 맨 위에 (앞머리가 이마를 덮도록)
     drawWarp(t, dst, ratio, 1); ctx.drawImage(glc, 0, 0);
 
+    face.width = face.height = 0; mk.width = mk.height = 0;
     if (o.debug) {
       ctx.strokeStyle = 'rgba(0,255,180,.7)'; ctx.lineWidth = 1;
       const tri = m.tri;
